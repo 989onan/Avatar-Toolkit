@@ -307,7 +307,7 @@
     "UVTools.too_many_vertices": "Error! You have too much stuff selected. Are you sure you're selecting two edges?",
     "UVTools.need_line": "You need one line of selected UV points per selected object. Object \"{obj}\" does not meet this requirement!",
     "UVTools.align_edges": "Align UV Edges to Target",
-    "UVTools.align_edges_desc": "Aligns a selected line of UV points on each selected mesh to the line of selected UV points on the active mesh. Useful for kitbashing textures of one model onto another. Uses distance from the 2D cursor to identify the start of the line of UV points on each mesh.",
+    "UVTools.align_edges_desc": "Aligns a selected line of UV points on each selected mesh\n to the line of selected UV points on the active mesh.\n Useful for kitbashing textures of one model onto another.\n Uses distance from the 2D cursor to identify the start\n of the line of UV points on each mesh.",
 
     "Visemes.panel_label": "Visemes",
     "Visemes.shape_selection": "Shape Key Selection",
@@ -432,6 +432,7 @@
     "CustomPanel.mesh_selection": "Mesh Selection",
     "CustomPanel.select_mesh": "Select Mesh",
     "CustomPanel.select_bone": "Select Bone",
+    "CustomPanel.select_optional_bone": "Select Bone to Parent to (Optional)",
     "CustomPanel.select_armature": "Select Armature",
     "CustomPanel.mode.armature": "Armature",
     "CustomPanel.mode.armature_desc": "Merge armatures together",

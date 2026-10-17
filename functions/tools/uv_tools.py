@@ -109,7 +109,7 @@ class AvatarToolkit_OT_AlignUVEdgesToTarget(Operator):
                     vert_target_loops[str(key)].append(k)
                     vert_target_verts[str(key)] = me.loops[k].vertex_index
 
-            if len(vert_target_loops) > 4000:
+            if len(vert_target_loops) > 4000: #if people get annoyed about this being too small it can be increased, when computers get better in the future. Or just add a loading bar for this tool that looks better than the "oo look a number I cannot read"
                 self.report({'WARNING'}, t("UVTools.too_many_vertices"))
                 return {"tree": {}, "selected_loops": {}, "selected_verts": {}}
 
@@ -265,6 +265,7 @@ class AvatarToolkit_OT_AlignUVEdgesToTarget(Operator):
                     except:
                         #This is probably fine? - @989onan
                         #TODO: What happened here? The magic of making code so complex you forget if this is even an issue. - @989onan
+                        # further future @989onan: this is probably fine. The code runs fine as far as I can tell. I use this the most than all the other users and nothing really seems to explode here.
                         pass
 
                 logger.info(f"Finished mesh {source} for UV's")

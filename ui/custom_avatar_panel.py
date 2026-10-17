@@ -184,6 +184,11 @@ class AvatarToolKit_PT_CustomPanel(Panel):
         row.operator(AvatarToolkit_OT_SearchMergeArmature.bl_idname,
                     text=toolkit.merge_armature)
 
+        row: UILayout = col.row(align=True)
+        row.label(text=t("CustomPanel.select_optional_bone"), icon='BONE_DATA')
+        row.operator(AvatarToolkit_OT_SearchAttachBone.bl_idname,
+                    text=toolkit.attach_bone)
+
         # Merge button with emphasis
         merge_box: UILayout = layout.box()
         col: UILayout = merge_box.column(align=True)

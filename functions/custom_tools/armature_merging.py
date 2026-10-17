@@ -61,6 +61,8 @@ class AvatarToolkit_OT_MergeArmature(bpy.types.Operator):
             # Get both armatures
             base_armature_name: str = context.scene.avatar_toolkit.merge_armature_into
             merge_armature_name: str = context.scene.avatar_toolkit.merge_armature
+            attach_bone_name: str = context.scene.avatar_toolkit.attach_bone
+            
             base_armature: Optional[Object] = bpy.data.objects.get(base_armature_name)
             merge_armature: Optional[Object] = bpy.data.objects.get(merge_armature_name)
             
@@ -95,7 +97,8 @@ class AvatarToolkit_OT_MergeArmature(bpy.types.Operator):
                 merge_armature_name,
                 mesh_only=False,
                 join_meshes=join_meshes,
-                operator=self
+                operator=self,
+                attach_bone_name = attach_bone_name if attach_bone_name != "" else None
             )
             wm.progress_update(90)
 
@@ -196,7 +199,8 @@ def merge_armatures(
     merge_armature_name: str,
     mesh_only: bool,
     join_meshes: bool = False,
-    operator: Optional[Operator] = None
+    operator: Optional[Operator] = None,
+    attach_bone_name: Optional[str] = None,
 ) -> None:
     """Main function to merge two armatures with their associated meshes and data"""
     logger.info(f"Merging armatures: {merge_armature_name} into {base_armature_name}")
@@ -247,28 +251,40 @@ def merge_armatures(
 
     # Switch to edit mode on merge armature and rename bones
     bpy.context.view_layer.objects.active = merge_armature
-    bpy.ops.object.mode_set(mode='EDIT')
-    
-    # Identify our bones to what their standard name is like "hips" for source and target armature bones.
-    identifed_base_bone_names: Dict[str,str] = identify_bones(base_armature.data)
-    identified_bone_names_source: Dict[str,str] = identify_bones(merge_armature_data)
-    
-    for standard,bone_name in identified_bone_names_source.items():
-        if standard in identifed_base_bone_names: #if the bone we are at on our merge armature has a standard name translation for the target armature
-            merge_armature_data.edit_bones[bone_name].name = identifed_base_bone_names[standard] #change it's name to the one on the target merge to armature's coorisponding standard bone
-            bone_name = identifed_base_bone_names[standard]
-            #adjust original parents list to point to the new name.
-            for child_bone in merge_armature_data.edit_bones[bone_name].children:
-                original_parents[child_bone.name] = bone_name
-            #then remove so it doesn't clash when merged.
-            merge_armature_data.edit_bones.remove(merge_armature_data.edit_bones[bone_name])
+    bpy.ops.object.mode_set(mode='EDIT')    
 
-    # merge bones with exact names:
-    for bone in base_armature.data.bones:
-        if bone.name in [bone.name for bone in merge_armature_data.edit_bones]:
-            for child_bone in merge_armature_data.edit_bones[bone.name].children:
-                original_parents[child_bone.name] = bone.name
-            merge_armature_data.edit_bones.remove(merge_armature_data.edit_bones[bone.name])
+    if attach_bone_name:
+        print("got a bone to merge to!")
+    possible_parent_to_bones: list[str] = []
+
+    if not attach_bone_name:
+    
+        # Identify our bones to what their standard name is like "hips" for source and target armature bones.
+        identifed_base_bone_names: Dict[str,str] = identify_bones(base_armature.data)
+        identified_bone_names_source: Dict[str,str] = identify_bones(merge_armature_data)
+        
+        for standard,bone_name in identified_bone_names_source.items():
+            if standard in identifed_base_bone_names: #if the bone we are at on our merge armature has a standard name translation for the target armature
+                merge_armature_data.edit_bones[bone_name].name = identifed_base_bone_names[standard] #change it's name to the one on the target merge to armature's coorisponding standard bone
+                bone_name = identifed_base_bone_names[standard]
+                #adjust original parents list to point to the new name.
+                for child_bone in merge_armature_data.edit_bones[bone_name].children:
+                    original_parents[child_bone.name] = bone_name
+                #then remove so it doesn't clash when merged.
+                merge_armature_data.edit_bones.remove(merge_armature_data.edit_bones[bone_name])
+
+        # merge bones with exact names:
+        for bone in base_armature.data.bones:
+            if bone.name in [bone.name for bone in merge_armature_data.edit_bones]:
+                for child_bone in merge_armature_data.edit_bones[bone.name].children:
+                    original_parents[child_bone.name] = bone.name
+                merge_armature_data.edit_bones.remove(merge_armature_data.edit_bones[bone.name])
+    else:
+        for bone in merge_armature_data.edit_bones:
+            if bone.parent == None:
+                print(f"bone with no parent in upcoming armature is \"{bone.name}\"")
+                possible_parent_to_bones.append(bone.name)
+
 
     # Return to object mode
     bpy.ops.object.mode_set(mode='OBJECT')
@@ -281,29 +297,34 @@ def merge_armatures(
     bpy.context.view_layer.objects.active = base_armature
     bpy.ops.object.join()
 
+
     # Explicitly set active object after join
     bpy.context.view_layer.objects.active = base_armature
     base_armature_data: bpy.types.Armature = base_armature.data
 
     # Restore parent relationships
     bpy.ops.object.mode_set(mode='EDIT')
-    for bone in base_armature_data.edit_bones:
-        if bone.name in original_parents:
-            parent_name: Optional[str] = original_parents[bone.name]
-            if parent_name:
-                parent_bone: Optional[EditBone] = base_armature_data.edit_bones.get(parent_name)
-                if parent_bone:
-                    bone.parent = parent_bone
-
+    if not attach_bone_name:
+        for bone in base_armature_data.edit_bones:
+            if bone.name in original_parents:
+                parent_name: Optional[str] = original_parents[bone.name]
+                if parent_name:
+                    parent_bone: Optional[EditBone] = base_armature_data.edit_bones.get(parent_name)
+                    if parent_bone:
+                        bone.parent = parent_bone
+    else:
+        print("parenting old armature to target bone.")
+        #parent bones without parent in the original merge from armature to the target bone.
+        for bonename in possible_parent_to_bones:
+            base_armature_data.edit_bones.get(bonename).parent = base_armature_data.edit_bones.get(attach_bone_name)
     bpy.ops.object.mode_set(mode='OBJECT')
-
     for mesh_obj in meshes_to_reparent:
         if mesh_obj and mesh_obj.name in bpy.data.objects:
             mesh_obj.parent = base_armature
             for mod in mesh_obj.modifiers:
                 if mod.type == 'ARMATURE':
                     mod.object = base_armature
-
+    
     # Process vertex groups if not mesh_only
     if not mesh_only:
         meshes: List[Object] = [obj for obj in bpy.data.objects if obj.type == 'MESH' and obj.parent == base_armature]

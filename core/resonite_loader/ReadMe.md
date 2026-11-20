@@ -1,0 +1,3 @@
+This Standalone module was made by me for the sole purpose of decoding .AnimX files made by YellowDogManStudios. they hold the rights to this file format, but I have asked their moderation system and they have permitted the decoding of this format as long as the original armature is required as a form of preventing from stealing content. 
+
+this being said, this entire directory falls under CC-BY-SA (Hope I got that right) essentially use it for what you want, but put me in the credits of what you made as "989onan". optionally, let me know about the project, hopefully you can implement it better than my shitty implementation with Avatar Toolkit.
